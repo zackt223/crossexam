@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { verifyText } from './live.js';
 import { STATUS, assessStrength, severityOf } from './strength.js';
+import { FIX, proveFix } from './provefix.js';
 
 const home = () => process.env.CROSSEXAM_HOME || path.join(os.homedir(), '.crossexam');
 const sessionsDir = () => path.join(home(), 'sessions');
@@ -151,6 +152,17 @@ export async function reverify(id, { cwd, isolation, allowUnsandboxed, timeoutSe
     }
   }
 
+  // Unproven fixes: take the fix out again, against the same pinned base.
+  for (const f of open.filter((x) => x.type === 'fix')) {
+    const r = await proveFix({ cwd: repoDir, base: f.base, testCommand: session.testCommand || undefined, isolation, allowUnsandboxed, timeoutSeconds, claim: f.claim });
+    if (r.verdict === FIX.PROVEN) changes.push({ id: f.id, status: 'resolved', evidence: 'the tests now fail without the fix and pass with it' });
+    else if (r.verdict === FIX.INCONCLUSIVE && /^Nothing changed|^Only tests changed/.test(r.headline)) changes.push({ id: f.id, status: 'superseded', evidence: `${r.headline} Run crossexam prove-fix on the new change.` });
+    else {
+      if (r.verdict === FIX.INCONCLUSIVE) blocker = blocker || r.headline;
+      changes.push({ id: f.id, status: 'still-open', evidence: `${r.verdict}: ${r.headline}` });
+    }
+  }
+
   for (const c of changes) {
     const f = session.findings.find((x) => x.id === c.id);
     f.status = c.status;
@@ -186,8 +198,10 @@ export function formatFindingsForAgent(session, findings = session.findings) {
   const open = findings.filter((f) => f.status === 'open' || f.status === 'still-open');
   if (!open.length) return `Session ${session.id}: nothing open.`;
   const lines = open.slice(0, 12).map((f, i) =>
-    f.type === 'claim'
-      ? `${i + 1}. [${f.severity}] claim ${f.verdict}: "${f.claim}"${f.command ? `\n   evidence: \`${f.command}\`` : ''}\n   do: ${f.ask}`
+    f.type === 'fix'
+      ? `${i + 1}. [${f.severity}] fix ${f.verdict}${f.claim ? `: "${f.claim}"` : ''}\n   files: ${f.files.slice(0, 6).join(', ')}\n   ${f.reason}\n   do: ${f.ask}`
+      : f.type === 'claim'
+      ?`${i + 1}. [${f.severity}] claim ${f.verdict}: "${f.claim}"${f.command ? `\n   evidence: \`${f.command}\`` : ''}\n   do: ${f.ask}`
       : `${i + 1}. [${f.severity}] ${f.category} gap in ${f.file}:${f.line}${f.function ? ` (${f.function})` : ''}\n   changing  ${String(f.before ?? '').split('\n')[0].trim()}\n   to        ${String(f.after ?? '').split('\n')[0].trim()}\n   still passed every test. ${f.why ?? ''}\n   do: ${f.ask}`,
   );
   return `crossexam findings, session ${session.id} (${open.length} open):\n\n${lines.join('\n\n')}\n\nWhen you have fixed them, call reverify_findings with session "${session.id}" (or run: crossexam reverify ${session.id}). Only that re-check can close a finding; do not report them as fixed before it does.`;

@@ -173,7 +173,7 @@ function New() {
       </div>
       <div className="strength-foot reveal">
         <CopyCmd cmd={LATEST.cmd} small />
-        <span>reverify, findings and reliability are in the CLI and the MCP server today</span>
+        <span>prove-fix and selfcheck are in the CLI today, and prove_fix is in the MCP server</span>
       </div>
       <details className="rel-older reveal">
         <summary>earlier releases</summary>

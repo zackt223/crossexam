@@ -39,6 +39,11 @@ const SECRET_PREFIX = /^(?:AWS_|AZURE_|GCP_|GOOGLE_APPLICATION|GH_|GITHUB_TOKEN|
 const RUNNER_STATE = /^(?:NODE_TEST_CONTEXT|NODE_TEST_|VITEST|VITEST_|JEST_WORKER_ID|NODE_UNIQUE_ID|NODE_CHANNEL_FD|NODE_CHANNEL_SERIALIZATION_MODE)/;
 const FIXED = { CI: '1', FORCE_COLOR: '0', NO_COLOR: '1', CROSSEXAM_MUTATION: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' };
 
+/** The environment minus a parent test runner's state, so a nested suite reports its own result. */
+export function withoutRunnerState(base = process.env) {
+  return Object.fromEntries(Object.entries(base).filter(([k]) => !RUNNER_STATE.test(k)));
+}
+
 /** Unsandboxed runs: the user's environment minus anything credential-like. */
 export function scrubbedEnv(base = process.env) {
   const env = {};

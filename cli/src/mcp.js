@@ -12,11 +12,12 @@ import { detectWorkClaims } from './claims.js';
 import { detectCommands, verifyText } from './live.js';
 import { findingsFrom, formatFindingsForAgent, openSession, reverify, reverifyRecord } from './findings.js';
 import { describeAgent, reliability } from './reliability.js';
+import { fixFinding, proveFix } from './provefix.js';
 import { STATUS, assessStrength, ledgerRecord, qualityOf } from './strength.js';
 
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
-const INSTRUCTIONS = `crossexam checks claims against the repository. Before you tell the user a task is done, call verify_claims with the exact summary you are about to give and the absolute path of the workspace. If any claim comes back "contradicted", fix the problem or correct the summary before finishing. Never say tests, build, types or lint pass unless verify_claims verified it. When a result includes a findings session, fix each finding, then call reverify_findings with that session: only its independent re-check can close a finding, so never report findings as fixed before it does.`;
+const INSTRUCTIONS = `crossexam checks claims against the repository. Before you tell the user a task is done, call verify_claims with the exact summary you are about to give and the absolute path of the workspace. If any claim comes back "contradicted", fix the problem or correct the summary before finishing. Never say tests, build, types or lint pass unless verify_claims verified it. When a result includes a findings session, fix each finding, then call reverify_findings with that session: only its independent re-check can close a finding, so never report findings as fixed before it does. Before you say a bug or vulnerability is fixed, call prove_fix: a fix only counts if the tests fail without it.`;
 
 const TOOLS = [
   {
@@ -65,6 +66,22 @@ const TOOLS = [
       required: ['session'],
     },
     annotations: { readOnlyHint: false, openWorldHint: false },
+  },
+  {
+    name: 'prove_fix',
+    title: 'Prove a fix (fails without it, passes with it)',
+    description:
+      "Before you say a bug or vulnerability is fixed, prove it. In an isolated copy crossexam runs the tests with your change, then takes the non-test part of the change out (keeping your new and changed tests) and runs them again. The fix is proven only if the tests pass with it and fail without it. If they pass both ways, nothing shows the bug existed or is gone: add a test that fails on the old code. Your working tree is never modified.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        claim: { type: 'string', description: 'What you fixed, in one sentence, for the record.' },
+        cwd: { type: 'string', description: 'Absolute path of the repository root.' },
+        base: { type: 'string', description: 'Git ref the fix is measured against. Default: uncommitted changes vs HEAD, else the last commit.' },
+        testCommand: { type: 'string', description: 'A narrower command that reproduces the bug (for example one test file). Default: the repo\'s test command.' },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'agent_reliability',
@@ -167,6 +184,23 @@ async function callTool(name, args, defaultCwd, client = 'unknown') {
       structuredContent: { quality: qualityOf(strength), summary: strength.summary, survivors: strength.mutants.filter((m) => m.status === STATUS.SURVIVED), session: session?.id ?? null, findings },
     };
   }
+  if (name === 'prove_fix') {
+    const r = await proveFix({ cwd, base: typeof args.base === 'string' ? args.base : undefined, testCommand: typeof args.testCommand === 'string' && args.testCommand.trim() ? args.testCommand : undefined, claim: typeof args.claim === 'string' ? args.claim.slice(0, 280) : undefined });
+    ledger({ type: 'prove-fix', at: r.generatedAt, agent: client, repo: r.repo, verdict: r.verdict });
+    const finding = fixFinding(r);
+    const session = finding ? openSession({ findings: [finding], cwd, repo: r.repo, agent: client, source: 'mcp', testCommand: r.testCommand }) : null;
+    const ex = r.verdict === 'proven' || r.verdict === 'load-only' ? r.withoutFix?.excerpt : r.verdict === 'broken' ? r.withFix?.excerpt : '';
+    const text = [
+      `prove_fix: ${r.verdict.toUpperCase()}. ${r.headline}`,
+      r.change.source.length ? `The fix: ${r.change.source.slice(0, 8).join(', ')}` : '',
+      r.change.tests.length ? `Its tests: ${r.change.tests.slice(0, 8).join(', ')}` : '',
+      ex ? `Output:\n${ex.split('\n').slice(0, 12).join('\n')}` : '',
+      ...r.notes,
+      r.verdict === 'proven' ? 'You may say the fix is proven by a test that fails without it.' : 'Do not report this fix as proven.',
+      session ? `\n${formatFindingsForAgent(session)}` : '',
+    ].filter(Boolean);
+    return { content: [{ type: 'text', text: text.join('\n') }], structuredContent: { verdict: r.verdict, headline: r.headline, change: r.change, withFix: r.withFix, withoutFix: r.withoutFix, session: session?.id ?? null } };
+  }
   if (name === 'reverify_findings') {
     if (typeof args.session !== 'string' || !args.session.trim()) return { isError: true, content: [{ type: 'text', text: 'session is required: pass the findings session id you were given.' }] };
     let result;
@@ -180,7 +214,7 @@ async function callTool(name, args, defaultCwd, client = 'unknown') {
     const mark = { resolved: '✓ resolved', 'still-open': '✗ STILL OPEN', superseded: '○ superseded' };
     const lines = changes.map((ch) => {
       const f = session.findings.find((x) => x.id === ch.id);
-      const what = f.type === 'claim' ? `"${f.claim}"` : `${f.file}:${f.line} (${f.category} · ${f.operator})`;
+      const what = f.type === 'claim' ? `"${f.claim}"` : f.type === 'fix' ? `fix${f.claim ? ` "${f.claim}"` : ''} in ${f.files.slice(0, 3).join(', ')}` : `${f.file}:${f.line} (${f.category} · ${f.operator})`;
       return `${mark[ch.status]}: ${what}\n  ${ch.evidence}`;
     });
     const open = session.findings.filter((f) => f.status === 'still-open' || f.status === 'open');

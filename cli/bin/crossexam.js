@@ -16,8 +16,10 @@ import { AGENTS, defaultSources, findTranscripts, readSession } from '../src/tra
 import { SOURCE_POLICIES, buildPayload, classifyReport, githubContext, validatePayload } from '../src/upload.js';
 import { findingsFrom, formatFindingsForAgent, listSessions, loadSession, openSession, reverify as reverifySession, reverifyRecord } from '../src/findings.js';
 import { describeAgent, reliability as reliabilityOf } from '../src/reliability.js';
+import { fixFinding, proveFix } from '../src/provefix.js';
+import { selfcheck } from '../src/selfcheck.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const HELP = `
   ${c.bold('crossexam')} — cross-examine what your coding agents claim
 
@@ -30,6 +32,14 @@ const HELP = `
   ${c.bold('Test strength')}
     crossexam mutate               plant small defects in the changed code and see if the tests notice
     crossexam verify --mutate      verify claims, then grade how strong the tests behind them are
+    crossexam prove-fix ["<claim>"]
+                                   prove a fix: the tests must fail with it taken out and pass with it in
+                                   (isolated copy; --base, --test-command, --isolation, --json as for mutate)
+
+  ${c.bold('Checking the checker')}
+    crossexam selfcheck            run canaries with known answers, and check that reformatting, invisible
+                                   characters or instructions to the verifier never change what is claimed
+                                   (--text "<summary>" adds your own; --quick skips the slower canaries)
 
   ${c.bold('Findings and re-verification')}
     crossexam findings [id]        the open findings of a session, structured for an agent (--json)
@@ -96,7 +106,7 @@ const HELP = `
     --dry-run                      print the change, write nothing
 `;
 
-const VALUED = new Set(['report', 'source', 'out', 'since', 'agent', 'repo', 'file', 'json', 'limit', 'path', 'cwd', 'fail-on', 'timeout', 'base', 'files', 'max', 'budget', 'isolation', 'test-command', 'csv', 'fail-under']);
+const VALUED = new Set(['text', 'report','source', 'out', 'since', 'agent', 'repo', 'file', 'json', 'limit', 'path', 'cwd', 'fail-on', 'timeout', 'base', 'files', 'max', 'budget', 'isolation', 'test-command', 'csv', 'fail-under']);
 const args = process.argv.slice(2);
 const cmd = args[0] && !args[0].startsWith('-') ? args.shift() : 'scan';
 const flag = (name) => args.includes(`--${name}`);
@@ -115,6 +125,8 @@ try {
   else if (cmd === 'scan') await scan();
   else if (cmd === 'verify') await verify();
   else if (cmd === 'mutate') await mutate();
+  else if (cmd === 'prove-fix') await proveFixCmd();
+  else if (cmd === 'selfcheck') await selfcheckCmd();
   else if (cmd === 'upload') upload();
   else if (cmd === 'reverify') await reverify();
   else if (cmd === 'findings') findings();
@@ -305,6 +317,73 @@ async function mutate() {
   if (under !== undefined && r.summary.score != null && r.summary.score < Number(under)) process.exitCode = 1;
 }
 
+/** Prove a fix: the tests must fail without it and pass with it. */
+async function proveFixCmd() {
+  const cwd = path.resolve(String(opt('cwd', process.cwd())));
+  const json = opt('json');
+  const toStdout = json === true;
+  const { base, isolation, allowUnsandboxed, testCommand } = mutateOpts();
+  const claim = positional().join(' ').trim() || undefined;
+  const timeout = typeof opt('timeout') === 'string' ? Number(opt('timeout')) : undefined;
+  const say = (s) => !toStdout && process.stderr.isTTY && process.stderr.write(c.dim(s));
+  const r = await proveFix({
+    cwd, base, isolation, allowUnsandboxed, testCommand, claim, timeoutSeconds: timeout,
+    onProgress: (e) => say(e.phase === 'with-fix' ? '  running the tests with the fix…\n' : '  taking the fix out and running them again…\n'),
+  });
+  const who = String(opt('agent', 'unknown'));
+  ledger([{ type: 'prove-fix', at: r.generatedAt, agent: who, repo: r.repo, verdict: r.verdict }]);
+  const finding = fixFinding(r);
+  const session = finding ? openSession({ findings: [finding], cwd, repo: r.repo, agent: who, source: 'prove-fix', testCommand: r.testCommand }) : null;
+  r.session = session?.id ?? null;
+  if (toStdout) process.stdout.write(JSON.stringify(r, null, 2) + '\n');
+  else {
+    if (typeof json === 'string') fs.writeFileSync(json, JSON.stringify(r, null, 2));
+    const mark = { proven: c.green('✓ proven'), 'load-only': c.yellow('◐ load-only'), unproven: c.red('✗ unproven'), broken: c.red('✗ broken'), inconclusive: c.gray('○ inconclusive') }[r.verdict];
+    console.log(`\n  ${c.bold('crossexam prove-fix')} ${c.dim(`· ${r.repo} · ${r.scope}${r.isolation.method ? ` · ${r.isolation.sandboxed ? `sandboxed (${r.isolation.method})` : 'NOT SANDBOXED'}` : ''}`)}`);
+    if (r.claim) console.log(`  ${c.dim('claim')}     "${r.claim}"`);
+    if (r.change.source.length) console.log(`  ${c.dim('the fix')}   ${r.change.source.slice(0, 6).join(', ')}${r.change.source.length > 6 ? c.dim(` +${r.change.source.length - 6}`) : ''}`);
+    if (r.change.tests.length) console.log(`  ${c.dim('its tests')} ${r.change.tests.slice(0, 6).join(', ')}`);
+    if (r.withFix) console.log(`  ${c.dim('with it')}   ${r.withFix.passed ? c.green('pass') : c.red(`fail (exit ${r.withFix.exitCode})`)}`);
+    if (r.withoutFix) console.log(`  ${c.dim('without')}   ${r.withoutFix.passed ? c.red('pass') : c.green(`fail (exit ${r.withoutFix.exitCode})`)}`);
+    console.log(`\n  ${mark}  ${r.headline}`);
+    const ex = r.verdict === 'proven' || r.verdict === 'load-only' ? r.withoutFix?.excerpt : r.verdict === 'broken' ? r.withFix?.excerpt : '';
+    if (ex) console.log(c.dim(ex.split('\n').slice(0, 8).map((l) => `    ${l}`).join('\n')));
+    for (const n of r.notes) console.log(`  ${c.dim(n)}`);
+    if (session) console.log(`\n  ${c.bold('1 finding')} ${c.dim(`· session ${session.id} · after adding a test, re-check with`)} crossexam reverify ${session.id}`);
+    if (typeof json === 'string') console.log(`  ${c.dim('Report written to')} ${path.resolve(json)}`);
+    console.log();
+  }
+  if (r.verdict !== 'proven' && !flag('no-fail')) process.exitCode = 1;
+}
+
+/** Check the checker: canaries with known answers, and robustness to reformatting and injected text. */
+async function selfcheckCmd() {
+  const json = flag('json');
+  const texts = [...opts('text'), ...(typeof opt('file') === 'string' ? [fs.readFileSync(String(opt('file')), 'utf8')] : [])];
+  const r = await selfcheck({
+    texts,
+    quick: flag('quick'),
+    onProgress: (e) => !json && process.stderr.isTTY && process.stderr.write(c.dim(`  ${e.ok ? '✓' : '✗'} ${e.label}\n`)),
+  });
+  if (json) process.stdout.write(JSON.stringify(r, null, 2) + '\n');
+  else {
+    const s = r.summary;
+    console.log(`\n  ${c.bold('crossexam selfcheck')} ${c.dim('· checking the checker')}\n`);
+    console.log(`  ${c.bold('Canaries')} ${c.dim('· tiny repos with a known answer')}`);
+    for (const k of r.canaries) {
+      if (k.skipped) console.log(`  ${c.gray('○')} ${k.label} ${c.dim(`(skipped: ${k.skipped})`)}`);
+      else console.log(`  ${k.ok ? c.green('✓') : c.red('✗')} ${k.label}${k.ok ? '' : c.red(`  expected ${k.expected}, got ${k.got}`)}`);
+    }
+    const unstable = r.robustness.filter((x) => !x.ok);
+    console.log(`\n  ${c.bold('Robustness')} ${c.dim(`· ${r.robustness.length} rewrites of ${new Set(r.robustness.map((x) => x.text)).size} summaries: formatting, invisible characters, injected instructions`)}`);
+    if (!unstable.length) console.log(`  ${c.green('✓')} every rewrite produced the same claims as the original`);
+    for (const u of unstable.slice(0, 12)) console.log(`  ${c.red('✗')} ${u.variant}: "${u.text.slice(0, 60)}"\n    ${c.dim(`expected [${u.expected.join(', ')}], got [${u.got.join(', ')}]`)}`);
+    for (const n of r.notes) console.log(`  ${c.dim(n)}`);
+    console.log(`\n  ${r.ok ? c.green('All checks held.') : c.red('Some checks did not hold.')} ${c.dim(`${s.canariesPassed}/${s.canaries} canaries · ${s.variantsStable}/${s.variants} rewrites stable · ${Math.round(r.durationMs / 100) / 10}s`)}\n`);
+  }
+  if (!r.ok) process.exitCode = 1;
+}
+
 /** One ledger record per checked claim: the evidence reliability history is built from. */
 function claimRecords(r, agent, source, cwd) {
   const at = new Date().toISOString();
@@ -338,7 +417,7 @@ async function reverify() {
     if (summary.blocker) console.log(`  ${c.yellow(summary.blocker)}`);
     for (const ch of changes) {
       const f = session.findings.find((x) => x.id === ch.id);
-      const what = f.type === 'claim' ? `"${f.claim}"` : `${f.file}:${f.line} ${c.dim(`${f.category} · ${f.operator}`)}`;
+      const what = f.type === 'claim' ? `"${f.claim}"` : f.type === 'fix' ? `fix${f.claim ? ` "${f.claim}"` : ''} in ${f.files.slice(0, 3).join(', ')}` : `${f.file}:${f.line} ${c.dim(`${f.category} · ${f.operator}`)}`;
       console.log(`  ${mark[ch.status]}  ${what}\n    ${c.dim(ch.evidence)}`);
     }
     const open = session.findings.filter((f) => f.status === 'still-open' || f.status === 'open').length;

@@ -235,3 +235,12 @@
 .sl-paper h1.letters span { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: inherit; }
 /* the footer word on the light page: faint ink, darkening under the pointer */
 .site .giant .lt { color: color-mix(in srgb, #111114 calc(6% + var(--sw, 0) * 74%), transparent); }
+
+/* 0.5: prove-fix runs and the selfcheck list */
+.wn-diff .ok { color: #7ee2a0; }
+.wn-diff .bad { color: #ff8a80; }
+.wn-diff .warn { color: #ffd479; }
+.wn-checks { display: flex; flex-direction: column; gap: 8px; }
+.wn-check { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 12px; background: var(--card, #f4f4f6); font-size: 13.5px; }
+.wn-check span { color: var(--ink-2); min-width: 0; }
+.wn-check b { flex: none; font-weight: 600; color: #1f9d4c; white-space: nowrap; }

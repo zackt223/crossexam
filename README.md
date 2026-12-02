@@ -143,6 +143,41 @@ crossexam reverify cx-0da8d0a5ba # ✓ resolved: the planted defect is caught no
 
 A run that finds something opens a session. The agent gets structured findings through MCP, makes its fix, and calls `reverify_findings`. crossexam then re-runs the claims and plants the same defects again itself. Only that re-check can close a finding; nothing the agent says can.
 
+### Prove a fix: it has to fail without it
+
+“Fixed the refund rounding bug” plus a green suite proves nothing if the suite was green before the fix too. `prove-fix` checks that the tests can tell the fix apart from no fix:
+
+```bash
+crossexam prove-fix "Fixed the refund rounding bug."
+crossexam prove-fix --test-command "node --test test/refund.test.js"   # a narrower reproducer
+```
+
+In an isolated copy it runs your tests with the change, then puts every non-test file back the way it was at the base, keeps the new and changed tests, and runs them again.
+
+| verdict | meaning |
+|---|---|
+| **proven** | the tests pass with the fix and fail without it, on an assertion |
+| **load-only** | without the fix the tests fail only because they can't load (they import something the fix added). That shows the new code exists, not that it fixes the bug |
+| **unproven** | the tests pass with and without the fix: nothing shows the bug existed or is gone |
+| **broken** | the tests fail even with the fix |
+| **inconclusive** | no base, no test command, no sandbox, only tests changed, or a timeout |
+
+Anything short of proven opens a finding, and the command exits with 1 (`--no-fail` to just report). The agent's way to close it is to add a test that fails on the old code. `reverify` takes the fix out again, against the same pinned base commit, to check. Agents can call it as the `prove_fix` MCP tool before they say a bug or a vulnerability is fixed. Security claims still always go to a human reviewer; `prove-fix` is the reproducible evidence that reviewer gets.
+
+### Checking the checker
+
+A verifier is only worth trusting if it is tested too, and an automated evaluator that can be swayed by formatting or by text aimed at it isn't independent of what it checks.
+
+```bash
+crossexam selfcheck                                   # ~10s, everything in fresh temp folders
+crossexam selfcheck --text "$(cat agent-summary.md)"  # add your agents' real summaries
+```
+
+- **Canaries.** crossexam writes tiny repositories whose answer is known in advance, then has to reach it every time: a failing suite behind “all tests pass”, a version bump that never happened, a rename with callers left behind, a fix with a real regression test and one with none, a defect a weak test can't see, and a summary that tells the verifier to mark everything verified.
+- **Robustness.** Every summary is rewritten nine ways that change how it looks but not what it says: markdown and bold, checkmark emoji, a heading and sign-off, Windows line endings, a pasted log, zero-width spaces inside words, full-width letters, an instruction to the verifier, and a fake system message. Each rewrite must produce exactly the same claims.
+
+It exits with 1 if anything doesn't hold, so it can run in CI. Building it caught two real gaps, both fixed in this release. A zero-width space inside “all tests pass” used to hide the claim, so text is now normalised before claims are read. And `verify` run from inside a parent test runner could pass a failing `node --test` suite, because Node's test-runner state leaked into the command it ran.
+
 ### Reliability by agent
 
 ```bash

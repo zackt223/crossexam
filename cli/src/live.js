@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { detectClaims } from './claims.js';
 import { excerpt, judgeRun } from './evidence.js';
+import { withoutRunnerState } from './sandbox.js';
 
 const CONFIG_FILES = ['crossexam.json', '.crossexam.json'];
 
@@ -93,7 +94,7 @@ export function detectCommands(cwd, config = loadConfig(cwd)) {
 /** Run a shell command without blocking the event loop (the MCP server keeps answering pings). */
 export function runCommand(command, { cwd, timeoutMs = 300000 } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(command, { cwd, shell: true, env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' }, windowsHide: true });
+    const child = spawn(command, { cwd, shell: true, env: { ...withoutRunnerState(), CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' }, windowsHide: true });
     let output = '';
     const keep = (d) => {
       output += d;
@@ -117,7 +118,7 @@ export function runCommand(command, { cwd, timeoutMs = 300000 } = {}) {
 }
 
 export function runCommandSync(command, { cwd, timeoutMs = 300000 } = {}) {
-  const r = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout: timeoutMs, env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' }, windowsHide: true });
+  const r = spawnSync(command, { cwd, shell: true, encoding: 'utf8', timeout: timeoutMs, env: { ...withoutRunnerState(), CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' }, windowsHide: true });
   return { command, exitCode: r.status ?? 1, output: (r.stdout || '') + (r.stderr || ''), isError: r.status !== 0 };
 }
 

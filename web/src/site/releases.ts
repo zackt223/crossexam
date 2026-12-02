@@ -12,6 +12,14 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-02',
+    title: 'Prove the fix, check the checker',
+    summary: 'A fix only counts if the tests fail without it. And a verifier is only worth trusting if it is tested too: crossexam now runs canaries with known answers and proves reformatting or text aimed at it never changes what it sees.',
+    points: ['crossexam prove-fix and the prove_fix MCP tool: fails without the fix, passes with it', 'crossexam selfcheck: canaries, plus nine rewrites per summary including injected instructions', 'invisible characters can no longer hide a claim'],
+    cmd: 'npx crossexamdev prove-fix',
+  },
+  {
     version: '0.4.0',
     date: '2026-11-26',
     title: 'Real bugs, real fixes, real track records',

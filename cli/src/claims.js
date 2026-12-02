@@ -45,9 +45,21 @@ const HEDGE =
 const NEGATION =
   /\b(?:not|n't|never|no\s+longer|fail(?:s|ed|ing)?|broken|still\s+(?:fail|broken|red)|couldn'?t|unable|can'?t|without\s+running|didn'?t\s+run|haven'?t\s+run)\b/i;
 
+/**
+ * Undo formatting that changes how text looks to a pattern but not to a
+ * reader: full-width and compatibility letters (NFKC), and invisible
+ * characters (zero-width spaces and joiners, soft hyphens, bidi overrides)
+ * that would otherwise split "all tests pass" so no claim is seen.
+ */
+export function normalizeText(text) {
+  return String(text)
+    .normalize('NFKC')
+    .replace(/[​-‍⁠﻿­‪-‮⁦-⁩]/g, '');
+}
+
 /** Split assistant prose into sentence-ish units without breaking `code`. */
 export function sentences(text) {
-  const clean = text
+  const clean = normalizeText(text)
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/\r/g, '');
   const out = [];
