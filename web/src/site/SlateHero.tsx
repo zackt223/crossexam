@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Halftone, Sticker } from '../fx/comic';
+import { Letters } from '../fx/type';
 import { LogoMark } from '../components/Logo';
 import { reducedMotion } from './glass';
 import { Mosaic } from './Mosaic';
@@ -52,7 +54,17 @@ export function SlateHero({ cta }: { cta: React.ReactNode }) {
             <div className="sl-row in">
               <span className="sl-av ghost" />
               <div className="sl-bubble ev">
-                <span className="sl-v">✗ contradicted</span>
+                <Sticker
+                  word="caught"
+                  label="claim"
+                  value="contradicted"
+                  tone="indigo"
+                  back="lilac"
+                  seal={{ big: '1', small: 'failed' }}
+                  size={32}
+                  tilt={-5}
+                  title="contradicted: one test failed"
+                />
                 <p>“all 214 tests pass.”</p>
                 <code>
                   <span className="p">$</span> pnpm test
@@ -86,11 +98,8 @@ export function SlateHero({ cta }: { cta: React.ReactNode }) {
         <a className="rel-pill" href="#new">
           <b>new</b> v{LATEST.version} · {LATEST.title.toLowerCase()} <span aria-hidden="true">→</span>
         </a>
-        <h1>
-          your agents say done.
-          <br />
-          <span>we check.</span>
-        </h1>
+        <Halftone corner="br" />
+        <Letters as="h1" lines={['your agents say done.', { text: 'we check.', className: 'ink' }]} weight={480} delay={250} swell />
         <div className="sl-mark">
           <Mosaic scale={1} />
         </div>

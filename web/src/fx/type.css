@@ -1,0 +1,24 @@
+/* letters that ink in, thin and sharp to their weight and friendly-round,
+   then swell toward the pointer (--sw 0..1, set by useSwell) */
+.letters { display: inline-block; }
+.letters .lt-line { display: block; }
+.letters .lt-w { white-space: nowrap; }
+.letters .lt {
+  font-weight: var(--w);
+  font-variation-settings: "wght" calc(var(--w) + var(--sw, 0) * var(--gain, 260)), "ROND" calc(50 + var(--sw, 0) * 50);
+}
+.letters:not(.inked) .lt { opacity: 0; }
+.letters.inked .lt { animation: lt-ink 1.15s cubic-bezier(.2, .8, .2, 1) calc(var(--delay) + var(--i) * var(--step)) backwards; }
+@keyframes lt-ink {
+  from { opacity: 0; filter: blur(7px); font-variation-settings: "wght" 100, "ROND" 0; }
+  45% { opacity: 1; filter: none; }
+}
+
+/* the footer word: faint until the pointer lights the letters it passes */
+.giant { display: block; width: 100%; margin: 56px 0 -6px; font-size: clamp(76px, 17.5vw, 232px); line-height: .84; letter-spacing: -.055em; text-align: center; text-transform: lowercase; user-select: none; }
+.giant .lt { color: color-mix(in srgb, #f5f5f7 calc(9% + var(--sw, 0) * 70%), transparent); }
+.giant .lt::selection { background: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .letters.inked .lt, .letters .lt { animation: none; opacity: 1; }
+}

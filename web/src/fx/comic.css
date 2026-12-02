@@ -1,0 +1,429 @@
+/* accents after allo's launch: flat sticker tickets in yellow, indigo, sky
+   and lilac that pop out tilted, a scalloped seal, inked lettering, and
+   halftone dots. used in a few places only; the glass stays the base. */
+:root {
+  --cx-ink: #050506;
+  --cx-pop: #0078d4;
+  --cx-pop-2: #00aaee;
+  --cx-sun: #f6e04b;
+  --cx-indigo: #2c1d97;
+  --cx-indigo-2: #1a1060;
+  --cx-sky: #5b8ff9;
+  --cx-lilac: #cdc5ff;
+  --cx-seal: #24a83f;
+  /* the pop: a quick overshoot, then still */
+  --cx-pop-ease: cubic-bezier(.3, 1.45, .55, 1);
+}
+
+/* ---------- inked lettering ----------
+   heavy and round, a black keyline painted under the fill, and a stepped
+   extrusion down-right. sizes in em so it scales with the type. */
+.ink {
+  --ext: var(--cx-pop);
+  --w: 820;
+  color: #f5f5f7;
+  -webkit-text-stroke: .085em var(--cx-ink);
+  paint-order: stroke fill;
+  text-shadow:
+    .016em .02em 0 var(--ext), .032em .04em 0 var(--ext), .048em .06em 0 var(--ext),
+    .064em .08em 0 var(--ext), .08em .1em 0 var(--ext);
+  font-variation-settings: "wght" var(--w), "ROND" 100;
+  /* heavy, round and keylined needs air: looser than the light lines */
+  letter-spacing: -0.01em;
+  word-spacing: .14em;
+}
+
+/* inside <Letters>: the letters keep their swell, but round all the way */
+.letters .lt-line.ink .lt {
+  font-variation-settings: "wght" calc(var(--w) + var(--sw, 0) * 80), "ROND" 100;
+  background: none !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor;
+}
+.letters.inked .lt-line.ink .lt {
+  display: inline-block;
+  animation: lt-slam .62s cubic-bezier(.2, .8, .2, 1) calc(var(--delay) + var(--i) * var(--step)) backwards;
+}
+/* arrives big, sharp and tilted, lands round on the baseline */
+@keyframes lt-slam {
+  from { opacity: 0; transform: translateY(-.32em) scale(1.55) rotate(-7deg); font-variation-settings: "wght" 900, "ROND" 0; }
+  35% { opacity: 1; }
+}
+
+/* ---------- sticker tickets ---------- */
+.sticker {
+  position: relative;
+  display: inline-block;
+  font-size: var(--sz);
+  line-height: 1;
+  vertical-align: middle;
+  text-transform: none;
+  transform: rotate(var(--tilt));
+  pointer-events: none;
+  isolation: isolate;
+}
+.sticker .stk-card {
+  --bg: var(--cx-sun);
+  --fg: var(--cx-indigo);
+  --edge: var(--cx-indigo);
+  --r: .3em;
+  position: relative;
+  display: block;
+  padding: .3em .55em .38em .5em;
+  border-radius: var(--r);
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 0 0 .055em var(--edge), 0 .35em .7em -.3em rgba(0, 0, 0, .7);
+}
+.sticker.stk-pill .stk-card { --r: .3em 1em 1em .3em; padding-right: .8em; }
+/* the keyline, inset from the edge like a printed ticket */
+.sticker .stk-card::after {
+  content: "";
+  position: absolute;
+  inset: .12em;
+  border: .04em solid var(--edge);
+  border-radius: inherit;
+  opacity: .9;
+  pointer-events: none;
+}
+.sticker .stk-card.t-sun { --bg: var(--cx-sun); --fg: var(--cx-indigo); --edge: var(--cx-indigo); }
+.sticker .stk-card.t-indigo { --bg: var(--cx-indigo); --fg: var(--cx-sun); --edge: var(--cx-sun); }
+.sticker .stk-card.t-sky { --bg: var(--cx-sky); --fg: var(--cx-indigo-2); --edge: #b8d2ff; }
+.sticker .stk-card.t-lilac { --bg: var(--cx-lilac); --fg: var(--cx-indigo); --edge: #4a39c9; }
+.sticker .stk-back { position: absolute; inset: 0; z-index: -1; transform: translate(.3em, -.1em) rotate(8deg); }
+.sticker .stk-word {
+  display: block;
+  font: 800 1em/1 Allo, ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wght" 800, "ROND" 100;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.sticker .stk-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.2em;
+  margin-top: .45em;
+  font: 700 .27em/1 Allo, ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wght" 700, "ROND" 50;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* the stickers sit inside other components' spans: keep their own colour */
+.sticker .stk-meta, .sticker .stk-meta span { color: inherit; font-variation-settings: "wght" 700, "ROND" 50; transition: none; }
+.sticker .stk-meta span { display: inline; }
+
+/* the seal: scalloped, green, stuck over the corner */
+.stk-seal {
+  position: absolute;
+  right: -1.15em;
+  bottom: -.8em;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 1.75em;
+  height: 1.75em;
+  color: var(--cx-sun);
+  transform: rotate(14deg);
+}
+.stk-seal svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .08em .12em rgba(0, 0, 0, .45)); }
+.stk-seal .sl-edge { fill: var(--cx-seal); stroke: #0f5c22; stroke-width: 2; }
+.stk-seal .sl-ring { fill: none; stroke: var(--cx-sun); stroke-width: 1.6; opacity: .85; }
+.stk-seal b { position: relative; font: 800 .46em/1 Allo, ui-sans-serif, system-ui, sans-serif; font-variation-settings: "wght" 850, "ROND" 100; font-feature-settings: "frac"; letter-spacing: -0.02em; }
+.stk-seal small { position: relative; margin-top: .25em; font: 700 .16em/1 Allo, ui-sans-serif, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+
+/* popping out: the face, then the card behind, then the seal */
+.sticker:not(.pop) { opacity: 0; transform: rotate(calc(var(--tilt) - 16deg)) scale(.3); }
+.sticker.pop { animation: stk-pop .55s var(--cx-pop-ease) both; }
+.sticker.pop .stk-back { animation: stk-back .6s var(--cx-pop-ease) .09s both; }
+.sticker.pop .stk-seal { animation: stk-seal .5s var(--cx-pop-ease) .22s both; }
+.sticker.pop .stk-word { animation: stk-word .7s cubic-bezier(.2, .8, .2, 1) .05s both; }
+@keyframes stk-pop { from { opacity: 0; transform: rotate(calc(var(--tilt) - 16deg)) scale(.3); } 30% { opacity: 1; } }
+@keyframes stk-back { from { opacity: 0; transform: translate(0, 0) rotate(0); } }
+@keyframes stk-seal { from { opacity: 0; transform: rotate(-40deg) scale(0); } }
+@keyframes stk-word { from { font-variation-settings: "wght" 300, "ROND" 0; } }
+
+/* ---------- section labels: small yellow tickets ---------- */
+.site .eyebrow {
+  position: relative;
+  display: inline-block;
+  padding: 6px 12px 7px;
+  margin-bottom: 18px;
+  border-radius: 7px;
+  background: var(--cx-sun);
+  color: var(--cx-indigo);
+  font: 700 12.5px/1.2 Allo, ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wght" 720, "ROND" 100;
+  letter-spacing: .01em;
+  box-shadow: 0 0 0 1.5px var(--cx-indigo), 0 8px 18px -8px rgba(0, 0, 0, .7);
+  transform: rotate(-2deg);
+}
+.site .eyebrow::after { content: ""; position: absolute; inset: 3px; border: 1px solid var(--cx-indigo); border-radius: 5px; opacity: .55; pointer-events: none; }
+.site .eyebrow.new-tag b { background: var(--cx-indigo); border-color: var(--cx-indigo); color: var(--cx-sun); }
+/* popped out as its section arrives */
+.site .reveal .eyebrow { transition: transform .5s var(--cx-pop-ease), opacity .25s; }
+.site .reveal:not(.in) .eyebrow { opacity: 0; transform: rotate(-14deg) scale(.4); }
+
+/* ---------- the big button, pressed like a panel ---------- */
+.site .pill-btn.blue.lg {
+  background: var(--cx-pop-2);
+  color: var(--cx-ink);
+  font-variation-settings: "wght" 700, "ROND" 100;
+  box-shadow: 0 0 0 2px var(--cx-ink), 4px 5px 0 2px var(--cx-pop);
+  transition: transform .12s cubic-bezier(.2, .8, .2, 1), box-shadow .12s cubic-bezier(.2, .8, .2, 1), background .2s;
+}
+.site .pill-btn.blue.lg:hover { background: #3cc3ff; transform: translate(-1px, -1px); box-shadow: 0 0 0 2px var(--cx-ink), 5px 6px 0 2px var(--cx-pop); }
+.site .pill-btn.blue.lg:active { transform: translate(4px, 5px); box-shadow: 0 0 0 2px var(--cx-ink), 0 0 0 2px var(--cx-pop); transition-duration: .05s; }
+
+/* ---------- halftone screen ---------- */
+.halftone { position: absolute; z-index: 0; pointer-events: none; width: 62%; height: 70%; }
+.halftone.tl { top: 0; left: 0; }
+.halftone.tr { top: 0; right: 0; }
+.halftone.bl { bottom: 0; left: 0; }
+.halftone.br { bottom: 0; right: 0; }
+
+/* ---------- where the accents sit ---------- */
+/* hero: dots rise out of the paper's corner, behind everything on it */
+.sl-paper > :not(.halftone) { position: relative; z-index: 1; }
+.sl-paper .halftone { opacity: .55; }
+/* the evidence bubble gets a ticket stuck over its corner */
+.sl-bubble.ev { position: relative; overflow: visible; }
+.sl-bubble.ev .sticker { align-self: flex-start; margin: -20px 0 10px -10px; }
+/* the statement: what breaks gets a ticket at the end of the line */
+.statement .sticker { display: inline-block; margin: -.2em 0 -.2em .35em; transition: none; }
+.statement .sticker .stk-card, .statement .sticker .stk-word { display: block; }
+.statement .sticker .stk-meta { display: flex; }
+.statement .sticker .stk-meta span { display: inline; transition: none; }
+/* the last call: inked, over halftone from two corners, with a seal */
+.final { overflow: hidden; }
+.final > :not(.halftone) { position: relative; z-index: 1; }
+.final .halftone { opacity: .4; width: 46%; height: 80%; }
+.final h2.letters .ink { --w: 860; }
+.final-title { position: relative; display: inline-block; }
+.final-title .stk-seal { --sz: 62px; font-size: var(--sz); right: -1.2em; top: -.9em; bottom: auto; }
+.final:not(.in) .final-title .stk-seal { opacity: 0; transform: rotate(-40deg) scale(0); }
+.final.in .final-title .stk-seal { animation: stk-seal .55s var(--cx-pop-ease) .9s both; }
+
+@media (max-width: 640px) {
+  .sl-bubble.ev .sticker { margin: -24px 0 8px -4px; --sz: 24px !important; }
+  .final .halftone { width: 80%; }
+  .final-title .stk-seal { right: -.4em; top: -1.3em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letters.inked .lt-line.ink .lt, .sticker.pop, .sticker.pop *, .final.in .final-title .stk-seal { animation: none; }
+  .sticker:not(.pop) { opacity: 1; transform: rotate(var(--tilt)); }
+  .final:not(.in) .final-title .stk-seal { opacity: 1; transform: rotate(14deg); }
+  .site .reveal:not(.in) .eyebrow { opacity: 1; transform: rotate(-2deg); }
+}
+
+/* ======================================================================
+   more kinds of sticker: stamp, price tag, numeral card, tape, speech,
+   icon toolbar. each one moves its own way: stamps thump, tags swing,
+   cards and bubbles pop, tape just lands.
+   ====================================================================== */
+
+/* ---------- stamp ---------- */
+.stamp {
+  --ink-c: var(--cx-seal);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--sz);
+  height: var(--sz);
+  flex: none;
+  color: var(--ink-c);
+  transform: rotate(var(--tilt));
+  pointer-events: none;
+  text-transform: uppercase;
+  /* a rubber stamp never prints evenly */
+  -webkit-mask: radial-gradient(circle at 30% 70%, #000 52%, rgba(0, 0, 0, .78) 53%, #000 66%);
+  mask: radial-gradient(circle at 30% 70%, #000 52%, rgba(0, 0, 0, .78) 53%, #000 66%);
+}
+.stamp.st-indigo { --ink-c: #7c6dff; }
+.stamp.st-bang { --ink-c: #ff5a4f; }
+.stamp svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stamp .st-ring { fill: none; stroke: currentColor; stroke-width: 3.2; }
+.stamp .st-ring.thin { stroke-width: 1.4; stroke-dasharray: 2.5 2.5; }
+.stamp .st-text { fill: currentColor; font: 800 10.5px Allo, ui-sans-serif, system-ui, sans-serif; font-variation-settings: "wght" 800, "ROND" 0; letter-spacing: .06em; }
+.stamp b { position: relative; font: 900 calc(var(--sz) * .24)/1 Allo, ui-sans-serif, system-ui, sans-serif; font-variation-settings: "wght" 900, "ROND" 100; letter-spacing: -0.02em; text-transform: lowercase; }
+.stamp.pop { animation: st-thump .42s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes st-thump {
+  from { opacity: 0; transform: rotate(calc(var(--tilt) + 10deg)) scale(1.9); }
+  60% { opacity: 1; transform: rotate(var(--tilt)) scale(.96); }
+  to { opacity: 1; transform: rotate(var(--tilt)) scale(1); }
+}
+
+/* ---------- price tag ---------- */
+.ptag {
+  --bg: var(--cx-bang);
+  --fg: #fff;
+  --edge: #7a120c;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  padding: .06em;
+  background: var(--edge);
+  clip-path: polygon(.75em 0, 100% 0, 100% 100%, .75em 100%, 0 50%);
+  transform: rotate(var(--tilt));
+  transform-origin: 0 50%;
+  font: 800 11.5px/1 Allo, ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wght" 800, "ROND" 100;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.ptag.t-sun { --bg: var(--cx-sun); --fg: var(--cx-indigo); --edge: var(--cx-indigo); }
+.ptag.t-go { --bg: var(--cx-seal); --fg: var(--cx-sun); --edge: #0f5c22; }
+.ptag.t-lilac { --bg: var(--cx-lilac); --fg: var(--cx-indigo); --edge: #4a39c9; }
+.ptag-in {
+  display: block;
+  padding: .42em .7em .46em 1.25em;
+  background: var(--bg);
+  color: var(--fg);
+  clip-path: polygon(.72em 0, 100% 0, 100% 100%, .72em 100%, 0 50%);
+  /* the punched hole */
+  -webkit-mask: radial-gradient(circle at .78em 50%, transparent .17em, #000 .19em);
+  mask: radial-gradient(circle at .78em 50%, transparent .17em, #000 .19em);
+}
+.ptag.pop { animation: tag-swing .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tag-swing { from { opacity: 0; transform: rotate(calc(var(--tilt) - 28deg)); } 25% { opacity: 1; } }
+
+/* ---------- numeral card ---------- */
+.numeral { position: relative; display: inline-block; font-size: var(--sz); line-height: 1; transform: rotate(var(--tilt)); pointer-events: none; text-transform: none; }
+.numeral .stk-card {
+  --bg: var(--cx-sun);
+  --fg: var(--cx-indigo);
+  --edge: var(--cx-indigo);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 2.6em;
+  padding: 0 .3em .22em;
+  border-radius: .22em;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+  box-shadow: 0 0 0 .04em var(--edge), 0 .3em .6em -.25em rgba(0, 0, 0, .7);
+}
+.numeral .stk-card.t-indigo { --bg: var(--cx-indigo); --fg: var(--cx-sun); --edge: var(--cx-sun); }
+.numeral .stk-card.t-sky { --bg: var(--cx-sky); --fg: var(--cx-indigo-2); --edge: #b8d2ff; }
+.numeral .stk-card.t-lilac { --bg: var(--cx-lilac); --fg: var(--cx-indigo); --edge: #4a39c9; }
+.numeral .nm-band { align-self: stretch; margin: 0 -.3em; padding: .2em .3em .16em; border-bottom: .03em solid var(--edge); font: 800 .2em/1 Allo, ui-sans-serif, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; text-align: center; }
+.numeral .nm-n { margin-top: .08em; font: 900 1em/1 Allo, ui-sans-serif, system-ui, sans-serif; font-variation-settings: "wght" 900, "ROND" 100; letter-spacing: -0.04em; font-feature-settings: "ss03"; }
+.numeral .nm-note { font: 700 .2em/1.1 Allo, ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.numeral.pop { animation: stk-pop .55s var(--cx-pop-ease) both; }
+
+/* ---------- washi tape ---------- */
+.tape {
+  position: absolute;
+  z-index: 3;
+  top: -4px;
+  width: 74px;
+  height: 22px;
+  background: rgba(246, 224, 75, .78);
+  pointer-events: none;
+  /* torn, zig-zag ends */
+  -webkit-mask: conic-gradient(from -45deg at left, #0000 25%, #000 0) left / 51% 7px repeat-y, conic-gradient(from 135deg at right, #0000 25%, #000 0) right / 51% 7px repeat-y;
+  mask: conic-gradient(from -45deg at left, #0000 25%, #000 0) left / 51% 7px repeat-y, conic-gradient(from 135deg at right, #0000 25%, #000 0) right / 51% 7px repeat-y;
+  animation: tape-on .4s cubic-bezier(.2, .8, .2, 1) .25s both;
+}
+.tape.tr { right: 18px; transform: rotate(8deg); }
+.tape.tl { left: 18px; transform: rotate(-7deg); }
+.tape.t-lilac { background: rgba(205, 197, 255, .75); }
+.tape.t-sky { background: rgba(91, 143, 249, .7); }
+@keyframes tape-on { from { opacity: 0; translate: 0 -8px; } }
+
+/* ---------- speech sticker ---------- */
+.speech { position: relative; display: inline-block; font-size: var(--sz); line-height: 1; transform: rotate(var(--tilt)); pointer-events: none; text-transform: none; }
+.speech .stk-card {
+  --bg: var(--cx-sun);
+  --fg: var(--cx-indigo);
+  --edge: var(--cx-indigo);
+  position: relative;
+  display: block;
+  padding: .32em .62em .4em;
+  border-radius: 1em;
+  background: var(--bg);
+  color: var(--fg);
+  font: 900 1em/1 Allo, ui-sans-serif, system-ui, sans-serif;
+  font-variation-settings: "wght" 900, "ROND" 100;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  box-shadow: 0 0 0 .06em var(--edge), 0 .3em .6em -.25em rgba(0, 0, 0, .7);
+}
+.speech .stk-card.t-indigo { --bg: var(--cx-indigo); --fg: var(--cx-sun); --edge: var(--cx-sun); }
+.speech .stk-card.t-sky { --bg: var(--cx-sky); --fg: var(--cx-indigo-2); --edge: #b8d2ff; }
+.speech .stk-card.t-lilac { --bg: var(--cx-lilac); --fg: var(--cx-indigo); --edge: #4a39c9; }
+/* the tail: a rotated square sharing the bubble's fill and edge */
+.speech .stk-card::after {
+  content: "";
+  position: absolute;
+  bottom: -.2em;
+  width: .5em;
+  height: .5em;
+  background: var(--bg);
+  box-shadow: .06em .06em 0 0 var(--edge);
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.speech.tail-bl .stk-card::after { left: .7em; }
+.speech.tail-br .stk-card::after { right: .7em; }
+.speech.pop { animation: stk-pop .55s var(--cx-pop-ease) both; transform-origin: 20% 100%; }
+
+/* ---------- icon toolbar ---------- */
+.tbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--cx-indigo);
+  box-shadow: 0 0 0 1.5px var(--cx-sun), 0 8px 18px -8px rgba(0, 0, 0, .7);
+  transform: rotate(var(--tilt));
+  pointer-events: none;
+}
+.tbar .ic { width: 15px; height: 15px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tbar .i0 { fill: var(--cx-sun); stroke: var(--cx-sun); }
+.tbar .i1 { fill: #ff7ab6; stroke: #ff7ab6; }
+.tbar .i2 { stroke: #fff; }
+.tbar .i3 { stroke: #7ff0a0; }
+.tbar .i4 { stroke: var(--cx-lilac); }
+.tbar .i5 { stroke: var(--cx-sun); }
+.tbar.pop { animation: stk-pop .55s var(--cx-pop-ease) .15s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp.pop, .ptag.pop, .numeral.pop, .tape, .speech.pop, .tbar.pop { animation: none; }
+}
+
+/* ---------- where they sit in the dashboard ---------- */
+/* answer cards: a sticker over the top-right corner, tape across another */
+.blk.stuck, .blk.taped { position: relative; }
+.blk-sticker { position: absolute; z-index: 3; top: -16px; right: 14px; }
+.blk.stuck .pr-claims { padding-right: 170px; min-height: 34px; }
+.blk.has-num { padding-top: 58px; }
+.sess-h .sess-stamp { margin: -12px 0 -12px auto; }
+.li .ptag { margin-left: auto; }
+/* welcome: hi! on the icon, a toolbar on the window, a tag on its string */
+.wel-hi { position: absolute; left: -46px; top: -20px; animation-delay: 1s; }
+.wel-tbar { position: absolute; z-index: 3; top: 18px; right: 22px; animation-delay: 1.15s; }
+.wel-tag { position: absolute; z-index: 3; bottom: 26px; left: 26px; animation-delay: 1.3s; }
+/* the chat home: a stamp beside the sphere */
+.home-stamp { position: absolute; right: -54px; bottom: -30px; animation-delay: .5s; }
+@media (max-width: 860px) {
+  .home-stamp { right: -62px; bottom: -8px; }
+  .wel-tag { display: none; }
+}
+@media (max-width: 640px) {
+  .blk.stuck .pr-claims { padding-right: 0; padding-top: 40px; }
+  .wel-hi { left: -30px; }
+}
+/* the sphere sits in the flow here, so anchor the stamp to it */
+.chat-main .home-v .home-sphere { position: relative; top: 0; left: 0; }
+.chat-main .home-v .home-stamp { right: -84px; bottom: 16px; }
+/* the pull request card: room above for the ticket, and beside the bars for its seal */
+.blk.stuck { margin-top: 18px; }
+.blk.stuck .blk-sticker { top: -14px; }
+.blk.stuck .cmp { margin-right: 64px; }
+@media (max-width: 640px) { .blk.stuck .cmp { margin-right: 0; margin-top: 18px; } }

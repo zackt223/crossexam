@@ -14,6 +14,8 @@ import { Playground } from './Playground';
 import { StrengthDemo } from './StrengthDemo';
 import { WhatsNew } from './WhatsNew';
 import { LATEST, RELEASES, releaseDate } from './releases';
+import { Halftone, Seal } from '../fx/comic';
+import { Letters } from '../fx/type';
 import './site.css';
 import './fx.css';
 import './glass.css';
@@ -554,7 +556,12 @@ function FinalCta() {
       <span className="final-mark">
         <LogoMark size={96} />
       </span>
-      <h2>Stop merging “done”.</h2>
+      <Halftone corner="bl" reach={0.6} />
+      <Halftone corner="tr" reach={0.45} />
+      <div className="final-title">
+        <Letters as="h2" lines={[{ text: 'stop merging “done”.', className: 'ink' }]} weight={500} step={34} trigger="view" swell />
+        <Seal big="free" small="mit" />
+      </div>
       <p>Find out how often your agents are right. It takes one command.</p>
       <CopyCmd cmd="npx crossexamdev scan" />
     </section>
@@ -600,6 +607,7 @@ function Footer() {
           </a>
         </div>
       </div>
+      <Letters as="div" className="giant" lines={['crossexam']} weight={260} step={60} trigger="view" swell gain={420} decorative />
     </footer>
   );
 }

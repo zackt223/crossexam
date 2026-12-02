@@ -1,0 +1,30 @@
+/* allo by josh puckett, sil open font license 1.1 (fonts/allo/OFL.txt).
+   variable, subset to what the site uses: weight 100–900, optical size
+   9–32 (follows the font size), roundness 0 sharp · 50 friendly · 100 round. */
+@font-face {
+  font-family: Allo;
+  src: url('../assets/fonts/AlloVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+html { font-optical-sizing: auto; font-variation-settings: "ROND" 50; }
+
+/* things you press get rounder under the pointer. `html` lifts these over
+   each component's own transition list, which would otherwise drop the axis. */
+html :is(.pill-btn, .glass-btn, .lnav-links a, .duo-pill, .ship-list button, .footer-cols a,
+.wel-btn, .wel-back, .sb a, .sb button, .sb-pill, .chip, .isl-la, .menu-btn) {
+  font-variation-settings: "ROND" 50;
+  transition-property: font-variation-settings, background, background-color, color, box-shadow, transform, opacity;
+  transition-duration: .5s, .2s, .2s, .2s, .2s, .2s, .2s;
+  transition-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+html :is(.pill-btn, .glass-btn, .lnav-links a, .duo-pill, .ship-list button, .footer-cols a,
+.wel-btn, .wel-back, .sb a, .sb button, .sb-pill, .chip, .isl-la, .menu-btn):hover { font-variation-settings: "ROND" 100; }
+
+/* figures: open 4 6 9 on big numbers, real fractions where a verdict is a score */
+.la-num, .num-open { font-feature-settings: "tnum", "ss03"; }
+.frac { font-feature-settings: "frac"; }
+.la-num b { animation: num-ink 1.2s cubic-bezier(.2, .8, .2, 1) .1s backwards; }
+@keyframes num-ink { from { font-variation-settings: "wght" 120, "ROND" 0; opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .la-num b { animation: none; } }

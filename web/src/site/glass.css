@@ -267,7 +267,7 @@
 .strength { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; padding: 16px; border-radius: 30px; --glass-tint: rgba(255, 255, 255, .45); }
 .st-code { background: rgba(255, 255, 255, .88); border-radius: 20px; padding: 18px 0 16px; box-shadow: inset 0 0 0 .5px rgba(16, 16, 26, .08), 0 10px 30px -18px rgba(16, 16, 40, .3); display: flex; flex-direction: column; min-width: 0; }
 .st-file { display: flex; justify-content: space-between; gap: 10px; padding: 0 20px 12px; font: 12px 'JetBrains Mono', monospace; color: var(--ink-3); text-transform: none; border-bottom: 1px solid var(--line); }
-.st-agent { font-family: Inter, sans-serif; text-transform: lowercase; }
+.st-agent { font-family: Allo, sans-serif; text-transform: lowercase; }
 .st-code pre { margin: 12px 0 0; padding: 0; font: 13.5px/1.9 'JetBrains Mono', monospace; overflow-x: auto; flex: 1; }
 .st-line { display: grid; grid-template-columns: 40px 18px 1fr; padding-right: 16px; transition: background .25s; }
 .st-line code { white-space: pre; color: var(--ink); }
